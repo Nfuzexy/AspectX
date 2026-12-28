@@ -16,6 +16,19 @@ import kotlin.system.exitProcess
 class StretchService(private val base: Context) : IStretchService.Stub() {
     private var display: VirtualDisplay? = null
 
+    private fun hiddenDisplayFlag(name: String): Int = runCatching {
+        DisplayManager::class.java.getDeclaredField(name).apply {
+            isAccessible = true
+        }.getInt(null)
+    }.getOrDefault(0)
+
+    private fun virtualDisplayFlags(): Int =
+        DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC or
+            DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY or
+            hiddenDisplayFlag("VIRTUAL_DISPLAY_FLAG_SUPPORTS_TOUCH") or
+            hiddenDisplayFlag("VIRTUAL_DISPLAY_FLAG_DESTROY_CONTENT_ON_REMOVAL") or
+            hiddenDisplayFlag("VIRTUAL_DISPLAY_FLAG_TRUSTED")
+
     @android.annotation.SuppressLint("NewApi") // gated to Android 14 by the lab screen
     override fun start(surface: Surface, width: Int, height: Int, dpi: Int, component: String?): Int = try {
         check(Process.myUid() == Process.SHELL_UID) { "Not the shell user" }
@@ -32,9 +45,9 @@ class StretchService(private val base: Context) : IStretchService.Stub() {
         }
         val manager = DisplayManager::class.java.getDeclaredConstructor(Context::class.java)
             .apply { isAccessible = true }.newInstance(shell)
-        // PUBLIC, OWN_CONTENT_ONLY, SUPPORTS_TOUCH, DESTROY_CONTENT_ON_REMOVAL, TRUSTED (last three are hidden)
-        val flags = 1 or 8 or (1 shl 6) or (1 shl 8) or (1 shl 10)
-        val created = checkNotNull(manager.createVirtualDisplay("AspectX-test", width, height, dpi, surface, flags))
+        val created = checkNotNull(manager.createVirtualDisplay(
+            "AspectX-test", width, height, dpi, surface, virtualDisplayFlags()
+        ))
         display = created
         val id = created.display.displayId
         val result = CommandRunner.run(listOfNotNull("/system/bin/am", "start",
