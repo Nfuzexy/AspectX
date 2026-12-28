@@ -40,3 +40,13 @@ Saved 1440 × 1080 profiles are stored only and never applied.
 Game Library or Home > a game: set resolution, density and scaling, save, then "Launch with profile". This restarts the game on a virtual display inside AspectX.
 "Applied" means the game was found on that display once, two seconds after launch. It does not prove the game renders or plays correctly. Profiles are always landscape.
 Device test: run the Stretch Lab checks first, then an offline, non-competitive game. Check status, picture, multi-touch, Stop, and unchanged `wm size`. Online games may ban you.
+
+## Phase 4C: immersive game session
+StretchHostActivity (on the phone display) owns what you see. The virtual display belongs to the Shizuku service; the game's Activity runs on it.
+To end a game session, swipe Home. Device checks:
+- [ ] No status text or Stop button over the game; both still appear in Stretch Lab
+- [ ] Status and navigation bars hidden; an edge swipe shows them briefly, then they hide again
+- [ ] Touch and multi-touch work, including the bottom-right corner
+- [ ] Back gesture: note whether it goes to the game or closes the session
+- [ ] After swiping Home, `adb shell "dumpsys display | grep AspectX-test"` shows no active display and `com.aspectx:stretch` is gone
+- [ ] `wm size` and `wm density` are unchanged
