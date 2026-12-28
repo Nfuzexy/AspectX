@@ -27,8 +27,8 @@ class StretchService(private val base: Context) : IStretchService.Stub() {
         }
         val manager = DisplayManager::class.java.getDeclaredConstructor(Context::class.java)
             .apply { isAccessible = true }.newInstance(shell)
-        // PUBLIC, OWN_CONTENT_ONLY, SUPPORTS_TOUCH, DESTROY_CONTENT_ON_REMOVAL, TRUSTED (last three are hidden)
-        val flags = 1 or 8 or (1 shl 6) or (1 shl 8) or (1 shl 10)
+        val flags = DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC or
+            DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY
         val created = checkNotNull(manager.createVirtualDisplay("AspectX-test", width, height, 440, surface, flags))
         display = created
         val id = created.display.displayId
