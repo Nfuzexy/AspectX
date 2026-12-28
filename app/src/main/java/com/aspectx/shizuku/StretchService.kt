@@ -32,8 +32,19 @@ class StretchService(private val base: Context) : IStretchService.Stub() {
         }
         val manager = DisplayManager::class.java.getDeclaredConstructor(Context::class.java)
             .apply { isAccessible = true }.newInstance(shell)
-        // PUBLIC, OWN_CONTENT_ONLY, SUPPORTS_TOUCH, DESTROY_CONTENT_ON_REMOVAL, TRUSTED (last three are hidden)
-        val flags = 1 or 8 or (1 shl 6) or (1 shl 8) or (1 shl 10)
+        // PUBLIC and OWN_CONTENT_ONLY are public DisplayManager constants. The remaining
+        // Android flags are hidden APIs, so resolve them by name instead of hard-coded bits.
+        var flags = DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC or
+            DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY
+        for (name in listOf(
+            "VIRTUAL_DISPLAY_FLAG_SUPPORTS_TOUCH",
+            "VIRTUAL_DISPLAY_FLAG_DESTROY_CONTENT_ON_REMOVAL",
+            "VIRTUAL_DISPLAY_FLAG_TRUSTED",
+        )) {
+            runCatching {
+                DisplayManager::class.java.getField(name).getInt(null)
+            }.onSuccess { flags = flags or it }
+        }
         val created = checkNotNull(manager.createVirtualDisplay("AspectX-test", width, height, dpi, surface, flags))
         display = created
         val id = created.display.displayId
