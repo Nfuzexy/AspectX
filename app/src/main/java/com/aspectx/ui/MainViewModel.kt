@@ -18,6 +18,8 @@ data class CheckState(
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     val app = application as AspectXApp
+    /** Original display state for this process. */
+    var baseline: com.aspectx.display.DisplayConfig? = null
     val settings = app.settings.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), Settings())
     private val _check = MutableStateFlow(CheckState())
     val check = _check.asStateFlow()

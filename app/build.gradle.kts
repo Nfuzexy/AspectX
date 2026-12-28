@@ -6,7 +6,7 @@ plugins {
 android {
     namespace = "com.aspectx"
     compileSdk = 34
-    defaultConfig { applicationId = "com.aspectx"; minSdk = 30; targetSdk = 34; versionCode = 4; versionName = "0.3.1" }
+    defaultConfig { applicationId = "com.aspectx"; minSdk = 30; targetSdk = 34; versionCode = 5; versionName = "0.4.0" }
     buildFeatures { compose = true; buildConfig = true; aidl = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }

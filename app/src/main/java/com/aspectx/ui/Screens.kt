@@ -41,7 +41,7 @@ import com.aspectx.shizuku.ShizukuState
     }
 }
 
-@Composable fun HomeScreen(vm: MainViewModel, library: GameManagerViewModel, openLibrary: () -> Unit) {
+@Composable fun HomeScreen(vm: MainViewModel, library: GameManagerViewModel, openLab: () -> Unit, openLibrary: () -> Unit) {
     val shizuku by vm.app.shizuku.state.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val state by library.state.collectAsStateWithLifecycle()
@@ -57,6 +57,7 @@ import com.aspectx.shizuku.ShizukuState
             }
         }
         item { OutlinedButton(onClick = openLibrary, modifier = Modifier.fillMaxWidth()) { Text("Open Game Library") } }
+        item { TextButton(onClick = openLab) { Text("Stretch lab (experimental)") } }
         state.message?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
         if (state.error) item { Text("Could not load apps. Open Game Library to retry.") }
         else if (games == null) item { Text("Loading games…") }
