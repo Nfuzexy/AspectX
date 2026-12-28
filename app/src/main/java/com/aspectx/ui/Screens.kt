@@ -41,7 +41,7 @@ import com.aspectx.shizuku.ShizukuState
     }
 }
 
-@Composable fun HomeScreen(vm: MainViewModel, library: GameManagerViewModel, openLab: () -> Unit, openLibrary: () -> Unit) {
+@Composable fun HomeScreen(vm: MainViewModel, library: GameManagerViewModel, openLab: () -> Unit, configure: (String) -> Unit, openLibrary: () -> Unit) {
     val shizuku by vm.app.shizuku.state.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val state by library.state.collectAsStateWithLifecycle()
@@ -68,6 +68,7 @@ import com.aspectx.shizuku.ShizukuState
                 Toggle(game.label,
                     profile?.let { "Saved ${it.width} × ${it.height}. Not applied." } ?: "No profile",
                     profile != null) { vm.setProfile(game.packageName, it) }
+                TextButton(onClick = { configure(game.packageName) }) { Text("Configure") }
                 if (selection.contains(game) && game.launchable)
                     TextButton(onClick = { library.launchGame(game.packageName) }) { Text("Launch") }
             }

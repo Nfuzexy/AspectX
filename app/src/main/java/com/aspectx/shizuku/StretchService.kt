@@ -5,7 +5,10 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
+import android.hardware.input.InputManager
 import android.os.Process
+import android.view.InputEvent
+import android.view.MotionEvent
 import android.view.Surface
 import kotlin.system.exitProcess
 
@@ -14,9 +17,11 @@ class StretchService(private val base: Context) : IStretchService.Stub() {
     private var display: VirtualDisplay? = null
 
     @android.annotation.SuppressLint("NewApi") // gated to Android 14 by the lab screen
-    override fun start(surface: Surface, width: Int, height: Int): Int = try {
+    override fun start(surface: Surface, width: Int, height: Int, dpi: Int, component: String?): Int = try {
         check(Process.myUid() == Process.SHELL_UID) { "Not the shell user" }
         require(width in 240..4096 && height in 240..4096) { "Size out of range" }
+        require(dpi in 120..640) { "Density out of range" }
+        require(component == null || Regex("[A-Za-z0-9_.]+/[A-Za-z0-9_.$]+").matches(component)) { "Bad component" }
         display?.release()
         // DisplayManager requires a package name that matches the calling UID.
         val shell = object : ContextWrapper(base) {
@@ -29,11 +34,14 @@ class StretchService(private val base: Context) : IStretchService.Stub() {
             .apply { isAccessible = true }.newInstance(shell)
         // PUBLIC, OWN_CONTENT_ONLY, SUPPORTS_TOUCH, DESTROY_CONTENT_ON_REMOVAL, TRUSTED (last three are hidden)
         val flags = 1 or 8 or (1 shl 6) or (1 shl 8) or (1 shl 10)
-        val created = checkNotNull(manager.createVirtualDisplay("AspectX-test", width, height, 440, surface, flags))
+        val created = checkNotNull(manager.createVirtualDisplay("AspectX-test", width, height, dpi, surface, flags))
         display = created
         val id = created.display.displayId
-        val result = CommandRunner.run(listOf("/system/bin/am", "start", "--display", id.toString(),
-            "-n", "com.aspectx/com.aspectx.display.PatternActivity"))
+        val result = CommandRunner.run(listOfNotNull("/system/bin/am", "start",
+            if (component != null) "-S" else null, // restart the game so it opens on this display
+            "--display", id.toString(), "-a", "android.intent.action.MAIN",
+            "-c", "android.intent.category.LAUNCHER",
+            "-n", component ?: "com.aspectx/com.aspectx.display.PatternActivity"))
         check(result.ok && "Error" !in result.output + result.error) { "Launch failed: ${result.error}" }
         id
     } catch (e: Exception) {
@@ -41,5 +49,20 @@ class StretchService(private val base: Context) : IStretchService.Stub() {
         throw IllegalStateException(e.cause?.message ?: e.message ?: e.javaClass.simpleName)
     }
 
+    override fun isOnDisplay(packageName: String): Boolean {
+        val id = display?.display?.displayId ?: return false
+        val dump = CommandRunner.run(listOf("/system/bin/dumpsys", "activity", "activities"), limit = 400_000)
+        return com.aspectx.display.Geometry.onDisplay(dump.output, id, packageName)
+    }
+    /** Forwards the user's own touches, already mapped to display coordinates. */
+    override fun touch(event: MotionEvent) {
+        val id = display?.display?.displayId ?: return
+        runCatching {
+            MotionEvent::class.java.getMethod("setDisplayId", Int::class.javaPrimitiveType).invoke(event, id)
+            val input = base.getSystemService(InputManager::class.java)
+            InputManager::class.java.getMethod("injectInputEvent", InputEvent::class.java, Int::class.javaPrimitiveType)
+                .invoke(input, event, 0)
+        }.onFailure { android.util.Log.e("AspectX", "Touch injection failed", it) }
+    }
     override fun destroy() { display?.release(); exitProcess(0) }
 }

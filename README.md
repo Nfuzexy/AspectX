@@ -35,3 +35,8 @@ Saved 1440 × 1080 profiles are stored only and never applied.
 - [ ] Home shows selected games; a profile switch survives restart and `wm size` is unchanged
 - [ ] Launch opens the game; uninstall an added app and it disappears
 - [ ] Shizuku tab checks still pass
+
+## Phase 4B (0.5.0, unverified)
+Game Library or Home > a game: set resolution, density and scaling, save, then "Launch with profile". This restarts the game on a virtual display inside AspectX.
+"Applied" means the game was found on that display once, two seconds after launch. It does not prove the game renders or plays correctly. Profiles are always landscape.
+Device test: run the Stretch Lab checks first, then an offline, non-competitive game. Check status, picture, multi-touch, Stop, and unchanged `wm size`. Online games may ban you.

@@ -11,13 +11,13 @@ data class CommandResult(val exitCode: Int, val output: String, val error: Strin
 object CommandRunner {
     private const val LIMIT = 8_000
 
-    fun run(argv: List<String>, timeoutMs: Long = 5_000): CommandResult = try {
+    fun run(argv: List<String>, timeoutMs: Long = 5_000, limit: Int = LIMIT): CommandResult = try {
         val process = ProcessBuilder(argv).start()
         try {
             process.outputStream.close()
             val out = StringBuffer()
             val err = StringBuffer()
-            val readers = listOf(drain(process.inputStream, out), drain(process.errorStream, err))
+            val readers = listOf(drain(process.inputStream, out, limit), drain(process.errorStream, err, limit))
             val finished = process.waitFor(timeoutMs, TimeUnit.MILLISECONDS)
             if (!finished) process.destroyForcibly()
             readers.forEach { it.join(1_000) }
@@ -31,14 +31,14 @@ object CommandRunner {
     }
 
     /** Reads to the end so the process never blocks, but keeps at most LIMIT characters. */
-    private fun drain(stream: InputStream, into: StringBuffer) = thread {
+    private fun drain(stream: InputStream, into: StringBuffer, limit: Int) = thread {
         runCatching {
             stream.bufferedReader().use { reader ->
                 val chunk = CharArray(1024)
                 while (true) {
                     val n = reader.read(chunk)
                     if (n < 0) break
-                    into.append(chunk, 0, minOf(n, LIMIT - into.length))
+                    into.append(chunk, 0, minOf(n, limit - into.length))
                 }
             }
         }

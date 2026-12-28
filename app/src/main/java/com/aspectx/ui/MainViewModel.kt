@@ -38,5 +38,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         app.settings.setProfile(pkg, if (enabled)
             GameProfile(pkg, AppConfig.DEFAULT_RENDER_WIDTH, AppConfig.DEFAULT_RENDER_HEIGHT) else null)
     }
+    fun saveProfile(p: GameProfile) = viewModelScope.launch { app.settings.setProfile(p.packageName, p) }
     fun setKeepScreenOn(value: Boolean) = viewModelScope.launch { app.settings.setKeepScreenOn(value) }
 }

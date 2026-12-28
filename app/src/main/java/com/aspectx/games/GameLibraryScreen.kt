@@ -1,6 +1,7 @@
 package com.aspectx.games
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -12,7 +13,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
-@Composable fun GameLibraryScreen(vm: GameManagerViewModel) {
+@Composable fun GameLibraryScreen(vm: GameManagerViewModel, configure: (String) -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
     val selection by vm.selection.collectAsStateWithLifecycle()
     val apps = state.apps
@@ -43,7 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
             else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(bottom = 16.dp)) {
                 items(shown, key = { it.packageName }) { game ->
-                    GameRow(game, selection.contains(game), vm, Modifier.animateItem())
+                    GameRow(game, selection.contains(game), vm, Modifier.animateItem().clickable { configure(game.packageName) })
                 }
             }
         }

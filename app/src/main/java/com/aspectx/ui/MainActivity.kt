@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
                 }) { padding ->
                     NavHost(nav, Route.Home.name, Modifier.padding(padding)) {
                         composable(Route.Home.name) {
-                            HomeScreen(vm, library, { nav.navigate("lab") }) {
+                            HomeScreen(vm, library, { nav.navigate("lab") }, { nav.navigate("game/$it") }) {
                                 nav.navigate(Route.Library.name) {
                                     popUpTo(nav.graph.findStartDestination().id) { saveState = true }
                                     launchSingleTop = true; restoreState = true
@@ -70,7 +70,8 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         composable("lab") { LabScreen(vm) }
-                        composable(Route.Library.name) { GameLibraryScreen(library) }
+                        composable(Route.Library.name) { GameLibraryScreen(library) { nav.navigate("game/$it") } }
+                        composable("game/{pkg}") { GameDetailScreen(vm, library, it.arguments?.getString("pkg").orEmpty()) }
                         composable(Route.Shizuku.name) { ShizukuScreen(vm) }
                         composable(Route.Settings.name) { SettingsScreen(vm) }
                         composable(Route.Diagnostics.name) { DiagnosticsScreen(vm) }

@@ -23,8 +23,7 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setKeepScreenOn(value: Boolean) = edit { it[screenKey] = value }
     suspend fun setProfile(packageName: String, profile: GameProfile?) = edit { p ->
-        val others = p[profilesKey].orEmpty().filterNot { it.startsWith("$packageName|") }.toSet()
-        p[profilesKey] = if (profile == null) others else others + ProfileCodec.encode(profile)
+        p[profilesKey] = ProfileCodec.replace(p[profilesKey].orEmpty(), packageName, profile)
     }
     private suspend fun edit(block: (MutablePreferences) -> Unit) {
         try {

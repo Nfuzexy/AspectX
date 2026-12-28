@@ -1,6 +1,8 @@
 package com.aspectx.ui
 
-import android.content.Intent
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.aspectx.profiles.GameProfile
 import android.os.Build
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -21,9 +23,10 @@ import kotlinx.coroutines.launch
     val scope = rememberCoroutineScope()
     var message by remember { mutableStateOf("Record the display state first.") }
     val blocker = DisplayMath.blocker(shizuku == ShizukuState.READY, Build.VERSION.SDK_INT)
-    Column(Modifier.fillMaxSize().padding(20.dp), Arrangement.spacedBy(12.dp)) {
+    var test by remember { mutableStateOf(GameProfile("com.aspectx.test", 1440, 1080)) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.spacedBy(12.dp)) {
         Text("Stretch lab (experimental)", style = MaterialTheme.typography.headlineSmall)
-        Text("Draws a test image on a separate 1440 × 1080 virtual display. It does not run a game or change your screen resolution.")
+        Text("Draws a test image on a separate virtual display. It does not run a game or change your screen resolution.")
         blocker?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Button(enabled = blocker == null, onClick = {
             scope.launch {
@@ -40,10 +43,11 @@ import kotlinx.coroutines.launch
                 AppLog.i(message)
             }
         }) { Text("Record / compare display state") }
-        Button(enabled = blocker == null && vm.baseline != null,
-            onClick = { context.startActivity(Intent(context, StretchHostActivity::class.java)) }) {
+        Button(enabled = blocker == null && vm.baseline != null && com.aspectx.profiles.ProfileCodec.valid(test),
+            onClick = { context.startActivity(sessionIntent(context, test, null)) }) {
             Text("Run stretch test")
         }
         Text(message)
+        ProfileControls(test) { test = it }
     }
 }
