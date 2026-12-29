@@ -26,7 +26,7 @@ import rikka.shizuku.Shizuku
 /**
  * Lives on the phone's own display and shows the virtual display's surface full screen.
  * Game sessions have no AspectX views on top; only the Stretch Lab shows status and Stop.
- * Leaving this screen (for example, swiping Home) ends the session.
+ * A game session survives Home and Recent Apps; Back or removing AspectX from Recents ends it.
  */
 class StretchHostActivity : ComponentActivity(), SurfaceHolder.Callback, ServiceConnection {
     private val args by lazy {
@@ -85,6 +85,7 @@ class StretchHostActivity : ComponentActivity(), SurfaceHolder.Callback, Service
     }
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
+        AppLog.i("Host focus=$hasFocus at ${android.os.SystemClock.elapsedRealtime()}")
         if (hasFocus) enterImmersive()
     }
     /** Applies to this window only. A swipe from the edge still shows the bars temporarily. */
@@ -96,7 +97,11 @@ class StretchHostActivity : ComponentActivity(), SurfaceHolder.Callback, Service
     }
 
     override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
-        if (bound || width != render.width || height != render.height) return
+        if (width != render.width || height != render.height) return
+        if (bound) { // returning from the background
+            service?.let { remote -> runCatching { remote.setSurface(holder.surface) }.onFailure { fail(it) } }
+            return
+        }
         bound = true
         runCatching { Shizuku.bindUserService(args, this) }.onFailure { fail(it) }
     }
@@ -147,7 +152,15 @@ class StretchHostActivity : ComponentActivity(), SurfaceHolder.Callback, Service
         }
     }
     override fun surfaceCreated(holder: SurfaceHolder) {}
-    override fun surfaceDestroyed(holder: SurfaceHolder) { release(); finish() }
+    override fun surfaceDestroyed(holder: SurfaceHolder) {
+        val remote = service
+        if (!isLab && remote != null && !isFinishing) {
+            runCatching { remote.setSurface(null) }.onFailure { fail(it) }
+        } else {
+            release()
+            finish()
+        }
+    }
     override fun onDestroy() {
         release()
         if (owner) {

@@ -7,4 +7,5 @@ interface IStretchService {
     int start(in Surface surface, int width, int height, int dpi, String component) = 1;
     boolean isOnDisplay(String packageName) = 2;
     oneway void touch(in MotionEvent event) = 3;
+    void setSurface(in Surface surface) = 4;
 }

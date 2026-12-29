@@ -26,9 +26,10 @@ class StretchService(private val base: Context) : IStretchService.Stub() {
         val supportsTouch = 1 shl 6
         val destroyContentOnRemoval = 1 shl 8
         val trusted = 1 shl 10
+        val ownFocus = 1 shl 14 // Android 14: keeps focus while the phone display is touched
         val flags = DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC or
             DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY or
-            supportsTouch or destroyContentOnRemoval or trusted
+            supportsTouch or destroyContentOnRemoval or trusted or ownFocus
         return manager.createVirtualDisplay("AspectX-test", width, height, dpi, surface, flags)
     }
 
@@ -78,5 +79,7 @@ class StretchService(private val base: Context) : IStretchService.Stub() {
                 .invoke(input, event, 0)
         }.onFailure { android.util.Log.e("AspectX", "Touch injection failed", it) }
     }
+    /** null while the host is in the background: the game is paused instead of destroyed. */
+    override fun setSurface(surface: Surface?) { display?.setSurface(surface) }
     override fun destroy() { display?.release(); exitProcess(0) }
 }
