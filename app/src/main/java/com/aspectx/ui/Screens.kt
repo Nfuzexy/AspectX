@@ -80,6 +80,7 @@ import com.aspectx.shizuku.ShizukuState
     val settings by vm.settings.collectAsStateWithLifecycle()
     Page("Settings") {
         item { Toggle("Keep screen on", "Only while AspectX is visible", settings.keepScreenOn) { vm.setKeepScreenOn(it) } }
+        item { AboutSection() }
     }
 }
 

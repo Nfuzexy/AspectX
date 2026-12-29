@@ -16,6 +16,22 @@ import kotlin.system.exitProcess
 class StretchService(private val base: Context) : IStretchService.Stub() {
     private var display: VirtualDisplay? = null
 
+    /**
+     * WrongConstant is suppressed for this one call: a trusted display needs flags that the SDK
+     * hides, so no expression made only of public constants can express them.
+     * Values match AOSP DisplayManager on Android 14.
+     */
+    @android.annotation.SuppressLint("WrongConstant")
+    private fun createTrusted(manager: DisplayManager, width: Int, height: Int, dpi: Int, surface: Surface): VirtualDisplay? {
+        val supportsTouch = 1 shl 6
+        val destroyContentOnRemoval = 1 shl 8
+        val trusted = 1 shl 10
+        val flags = DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC or
+            DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY or
+            supportsTouch or destroyContentOnRemoval or trusted
+        return manager.createVirtualDisplay("AspectX-test", width, height, dpi, surface, flags)
+    }
+
     @android.annotation.SuppressLint("NewApi") // gated to Android 14 by the lab screen
     override fun start(surface: Surface, width: Int, height: Int, dpi: Int, component: String?): Int = try {
         check(Process.myUid() == Process.SHELL_UID) { "Not the shell user" }
@@ -32,9 +48,7 @@ class StretchService(private val base: Context) : IStretchService.Stub() {
         }
         val manager = DisplayManager::class.java.getDeclaredConstructor(Context::class.java)
             .apply { isAccessible = true }.newInstance(shell)
-        // PUBLIC, OWN_CONTENT_ONLY, SUPPORTS_TOUCH, DESTROY_CONTENT_ON_REMOVAL, TRUSTED (last three are hidden)
-        val flags = 1 or 8 or (1 shl 6) or (1 shl 8) or (1 shl 10)
-        val created = checkNotNull(manager.createVirtualDisplay("AspectX-test", width, height, dpi, surface, flags))
+        val created = checkNotNull(createTrusted(manager, width, height, dpi, surface))
         display = created
         val id = created.display.displayId
         val result = CommandRunner.run(listOfNotNull("/system/bin/am", "start",
