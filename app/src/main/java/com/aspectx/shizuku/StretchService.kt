@@ -15,6 +15,12 @@ import kotlin.system.exitProcess
 /** EXPERIMENTAL, unverified on device. Creates a separate display; never writes the default display. */
 class StretchService(private val base: Context) : IStretchService.Stub() {
     private var display: VirtualDisplay? = null
+    // Looked up once: touch() runs for every pointer event.
+    private val setDisplayId by lazy { MotionEvent::class.java.getMethod("setDisplayId", Int::class.javaPrimitiveType) }
+    private val inject by lazy {
+        InputManager::class.java.getMethod("injectInputEvent", InputEvent::class.java, Int::class.javaPrimitiveType)
+    }
+    private val input by lazy { base.getSystemService(InputManager::class.java) }
 
     /**
      * WrongConstant is suppressed for this one call: a trusted display needs flags that the SDK
@@ -73,10 +79,8 @@ class StretchService(private val base: Context) : IStretchService.Stub() {
     override fun touch(event: MotionEvent) {
         val id = display?.display?.displayId ?: return
         runCatching {
-            MotionEvent::class.java.getMethod("setDisplayId", Int::class.javaPrimitiveType).invoke(event, id)
-            val input = base.getSystemService(InputManager::class.java)
-            InputManager::class.java.getMethod("injectInputEvent", InputEvent::class.java, Int::class.javaPrimitiveType)
-                .invoke(input, event, 0)
+            setDisplayId.invoke(event, id)
+            inject.invoke(input, event, 0)
         }.onFailure { android.util.Log.e("AspectX", "Touch injection failed", it) }
     }
     /** null while the host is in the background: the game is paused instead of destroyed. */
