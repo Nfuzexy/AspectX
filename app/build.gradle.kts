@@ -3,10 +3,26 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+// Release signing comes only from the environment. No key or password is stored in the repository.
+val keystorePath = System.getenv("ASPECTX_KEYSTORE")?.takeIf { it.isNotBlank() }
 android {
     namespace = "com.aspectx"
     compileSdk = 34
     defaultConfig { applicationId = "com.aspectx"; minSdk = 30; targetSdk = 34; versionCode = 9; versionName = "0.5.3" }
+    if (keystorePath != null) {
+        signingConfigs.create("release") {
+            storeFile = file(keystorePath)
+            storePassword = System.getenv("ASPECTX_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("ASPECTX_KEY_ALIAS")
+            keyPassword = System.getenv("ASPECTX_KEY_PASSWORD")
+        }
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = false // Shizuku services are loaded by class name
+            signingConfig = signingConfigs.findByName("release")
+        }
+    }
     buildFeatures { compose = true; buildConfig = true; aidl = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
