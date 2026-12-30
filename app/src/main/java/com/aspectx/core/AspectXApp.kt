@@ -20,6 +20,7 @@ class AspectXApp : Application() {
     override fun onCreate() {
         super.onCreate()
         crashes.install()
+        AppLog.attach(java.io.File(filesDir, "diagnostics.log"))
         shizuku.start()
         AppLog.i("Application started")
     }

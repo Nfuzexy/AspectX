@@ -8,7 +8,7 @@ val keystorePath = System.getenv("ASPECTX_KEYSTORE")?.takeIf { it.isNotBlank() }
 android {
     namespace = "com.aspectx"
     compileSdk = 34
-    defaultConfig { applicationId = "com.aspectx"; minSdk = 30; targetSdk = 34; versionCode = 9; versionName = "0.5.3" }
+    defaultConfig { applicationId = "com.aspectx"; minSdk = 30; targetSdk = 34; versionCode = 10; versionName = "0.5.4" }
     if (keystorePath != null) {
         signingConfigs.create("release") {
             storeFile = file(keystorePath)

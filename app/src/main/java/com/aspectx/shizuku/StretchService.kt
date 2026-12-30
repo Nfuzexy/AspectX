@@ -6,10 +6,14 @@ import android.content.ContextWrapper
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.hardware.input.InputManager
+import android.os.Debug
 import android.os.Process
+import android.os.SystemClock
 import android.view.InputEvent
 import android.view.MotionEvent
 import android.view.Surface
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.system.exitProcess
 
 /** EXPERIMENTAL, unverified on device. Creates a separate display; never writes the default display. */
@@ -20,6 +24,10 @@ class StretchService(private val base: Context) : IStretchService.Stub() {
     private val inject by lazy {
         InputManager::class.java.getMethod("injectInputEvent", InputEvent::class.java, Int::class.javaPrimitiveType)
     }
+    // Temporary diagnostics. Binder threads write them, so they are atomic.
+    private val injected = AtomicInteger()
+    private val rejected = AtomicInteger()
+    private val maxDelay = AtomicLong()
     private val input by lazy { base.getSystemService(InputManager::class.java) }
 
     /**
@@ -80,9 +88,14 @@ class StretchService(private val base: Context) : IStretchService.Stub() {
         val id = display?.display?.displayId ?: return
         runCatching {
             setDisplayId.invoke(event, id)
-            inject.invoke(input, event, 0)
-        }.onFailure { android.util.Log.e("AspectX", "Touch injection failed", it) }
+            maxDelay.accumulateAndGet(SystemClock.uptimeMillis() - event.eventTime) { a, b -> maxOf(a, b) }
+            if (inject.invoke(input, event, 0) == true) injected.incrementAndGet() else rejected.incrementAndGet()
+        }.onFailure { android.util.Log.e("AspectX", "Touch injection failed", it); rejected.incrementAndGet() }
+        // Each parcelled event owns native memory; release it now instead of waiting for GC.
+        event.recycle()
     }
+    override fun stats(): String = "injected=${injected.getAndSet(0)} rejected=${rejected.getAndSet(0)} " +
+        "maxDelayMs=${maxDelay.getAndSet(0)} serviceNativeKb=${Debug.getNativeHeapAllocatedSize() / 1024}"
     /** null while the host is in the background: the game is paused instead of destroyed. */
     override fun setSurface(surface: Surface?) { display?.setSurface(surface) }
     override fun destroy() { display?.release(); exitProcess(0) }

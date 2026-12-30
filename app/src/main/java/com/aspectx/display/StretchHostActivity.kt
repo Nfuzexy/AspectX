@@ -11,6 +11,7 @@ import com.aspectx.profiles.ScaleMode
 import kotlinx.coroutines.delay
 import android.os.Bundle
 import android.os.IBinder
+import android.os.PowerManager
 import android.view.*
 import android.widget.Button
 import android.widget.FrameLayout
@@ -55,6 +56,8 @@ class StretchHostActivity : ComponentActivity(), SurfaceHolder.Callback, Service
             postScale(render.width.toFloat() / shown.width, render.height.toFloat() / shown.height)
         }
     }
+    private val touches = TouchStats()
+    private val thermal = PowerManager.OnThermalStatusChangedListener { AppLog.i("Thermal status=$it") }
     // Event-driven diagnostics only: nothing here requests audio focus or polls.
     private val audio by lazy { getSystemService(AudioManager::class.java) }
     private var players = -1
@@ -104,6 +107,7 @@ class StretchHostActivity : ComponentActivity(), SurfaceHolder.Callback, Service
         audio.registerAudioPlaybackCallback(playback, null)
         audio.registerAudioDeviceCallback(devices, null)
         AppLog.i("Session created")
+        getSystemService(PowerManager::class.java).addThermalStatusListener(mainExecutor, thermal)
     }
 
     override fun onTopResumedActivityChanged(isTop: Boolean) {
@@ -167,6 +171,11 @@ class StretchHostActivity : ComponentActivity(), SurfaceHolder.Callback, Service
         val remote = service ?: return
         val copy = MotionEvent.obtain(event)
         copy.transform(toDisplay)
+        touches.record(event, shown.left + shown.width / 2)?.let { summary ->
+            lifecycleScope.launch(Dispatchers.IO) {
+                runCatching { AppLog.i("$summary | ${remote.stats()}") }.onFailure { AppLog.e("Stats failed", it) }
+            }
+        }
         runCatching { remote.touch(copy) }.onFailure { AppLog.e("Touch forwarding failed", it) }
         copy.recycle()
     }
@@ -200,6 +209,7 @@ class StretchHostActivity : ComponentActivity(), SurfaceHolder.Callback, Service
             audio.unregisterAudioPlaybackCallback(playback)
             audio.unregisterAudioDeviceCallback(devices)
             AppLog.i("Session destroyed")
+            getSystemService(PowerManager::class.java).removeThermalStatusListener(thermal)
             guard.release()
             if (Session.info.value?.phase != Phase.FAILED) Session.info.value = null
         }
